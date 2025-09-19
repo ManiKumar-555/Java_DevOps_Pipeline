@@ -1,0 +1,35 @@
+pipeline {
+  agent any
+  environment {
+    DOCKER_USER = credentials('docker-user')
+    DOCKER_PASS = credentials('docker-pass')
+    DOCKER_REPO = "your-dockerhub-user/java-app"
+  }
+  stages {
+    stage('Checkout') {
+      steps {
+        git 'https://github.com/your-repo/java-devops-pipeline.git'
+      }
+    }
+    stage('Build with Maven') {
+      steps {
+        dir('app') {
+          sh './mvnw clean package -DskipTests'
+        }
+      }
+    }
+    stage('Docker Build & Push') {
+      steps {
+        sh 'docker build -t $DOCKER_REPO:${BUILD_NUMBER} .'
+        sh 'echo $DOCKER_PASS | docker login -u $DOCKER_USER --password-stdin'
+        sh 'docker push $DOCKER_REPO:${BUILD_NUMBER}'
+      }
+    }
+    stage('Deploy to Kubernetes') {
+      steps {
+        sh 'helm upgrade --install java-app helm/ --set image.repository=$DOCKER_REPO --set image.tag=${BUILD_NUMBER}'
+      }
+    }
+  }
+}
+

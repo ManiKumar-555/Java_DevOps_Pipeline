@@ -1,0 +1,18 @@
+image:
+  repository: your-dockerhub-user/java-app
+  tag: "latest"
+
+service:
+  type: ClusterIP
+  port: 80
+
+ingress:
+  enabled: true
+  className: nginx
+  hosts:
+    - host: java-app.local
+      paths:
+        - path: /
+          pathType: Prefix
+  tls: []  # You can configure cert-manager here if needed
+
